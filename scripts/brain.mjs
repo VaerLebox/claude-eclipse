@@ -48,30 +48,52 @@ const USAGE =
 class BrainError extends Error {}
 
 export const INTRO_NOTE = `---
-datum: 2026-12-14
+datum: 2026-12-19
 tags:
   - agenten
 ---
 
 # Agenten
 
-Gemeinsames Gedächtnis der Claude-Agenten. Geschrieben wird nur über \`scripts/brain.mjs\`.
+Gemeinsames Gedächtnis der Claude-Agenten aus dem Repo CC-Setup.
 
-- [[Ablauf-und-Standards]]: Ablauf und Standards
-- [[Entscheidungen]]: Entscheidungen
-- \`Logbuch/\`: eine Datei pro Tag, eine Zeile pro Ereignis
-- \`Uebergaben/\`: Stand vor \`/clear\`
+## Was liegt wo
+
+- [[Ablauf-und-Standards]]: wie die Agenten arbeiten
+- [[Entscheidungen]]: eine Zeile pro Entscheidung, mit Link auf ADR oder PR
+- Logbuch/: eine Datei pro Tag, eine Zeile pro Ereignis
+- Uebergaben/: Stand vor jedem Neustart der Sitzung
+
+## Regeln
+
+1. Agenten schreiben hier nur über \`scripts/brain.mjs\`.
+2. Agenten legen nur neu an oder hängen an, sie ändern und löschen nichts.
+3. Keine Geheimnisse, keine Code-Dumps.
+4. Diese Einstiegsnotizen ändert nur Marc.
+5. Agenten laden den Vault nie hoch.
 `;
 
 export const PROCESS_NOTE = `---
-datum: 2026-12-14
+datum: 2026-12-19
 tags:
   - agenten
 ---
 
 # Ablauf und Standards
 
-Ablauf: Issue, Branch, Pull Request, Review. Die Regeln stehen in der \`CLAUDE.md\` des Repos CC-Setup.
+## Ablauf
+
+1. Marc sagt dem Moderator, was er möchte.
+2. Der Moderator schreibt ein Issue mit Ziel und Prüfpunkten.
+3. Ein Spezialist setzt es in einer eigenen Arbeitskopie um, Tests zuerst, und öffnet einen PR.
+4. Review, bei Bedarf auch Sicherheits-Review, dann die automatischen Prüfungen.
+5. Änderungen an Regeldateien übernimmt der Moderator nur nach Marcs Ja.
+
+## Standards
+
+- Jede Änderung hat Tests, alle Prüfungen müssen grün sein.
+- Details: \`CLAUDE.md\` im Repo CC-Setup.
+
 Zurück zu [[Agenten]].
 `;
 
@@ -364,7 +386,7 @@ function writeInit(ctx, io) {
   const { cfg, env, now, realVault } = ctx;
   const dir = agentDir(realVault);
   const created = INIT_FILES.filter(([name, content]) =>
-    createExclusive(dir, name, content.replace('2026-12-14', dateOf(now))),
+    createExclusive(dir, name, content.replace('2026-12-19', dateOf(now))),
   ).map(([name]) => path.join(dir, name));
   if (created.length === 0) {
     io.log('Nothing to do: notes already exist');
