@@ -11,7 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { acquireLock, boardShortText, buildArgs, run } from './discord-channel.mjs';
+import { acquireLock, awayNotice, boardShortText, buildArgs, run } from './discord-channel.mjs';
 
 describe('buildArgs (AK-7)', () => {
   it('starts only the official discord channel and no bypass flags', () => {
@@ -158,5 +158,29 @@ describe('run (AK-1, AK-11)', () => {
     assert.equal(code, 0);
     assert.deepEqual(seen, buildArgs());
     assert.equal(existsSync(path.join(dir, '.config', 'cc-setup', 'discord-channel.lock')), false);
+  });
+});
+
+describe('start notice (#277)', () => {
+  it('names the phone, the PC alternatives and the protected-file rule', () => {
+    const text = awayNotice();
+    for (const part of ['Discord is active', 'phone', '/mcp', 'at the PC', 'protected files']) {
+      assert.ok(text.includes(part), part);
+    }
+  });
+  it('is shown before claude starts', () => {
+    const events = [];
+    const code = run({
+      home: mkdtempSync(path.join(tmpdir(), 'discord-notice-')),
+      check: () => [],
+      spawn: () => {
+        events.push('spawn');
+        return 0;
+      },
+      log: (message) => events.push(message),
+    });
+    assert.equal(code, 0);
+    assert.equal(events[0], awayNotice());
+    assert.equal(events[1], 'spawn');
   });
 });

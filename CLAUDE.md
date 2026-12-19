@@ -56,6 +56,11 @@ garantiert sein, nicht durch menschliche Kontrolle.
   keine selbstgebaute Kryptografie.
 - Prüfungen (Tests, Lint, Scans, Reviews) werden nie abgeschwächt, übersprungen oder deaktiviert.
 
+## Discord
+
+Discord nutzen alle Agenten nur, wenn Marc gesagt hat, dass er nicht am PC ist. Zustimmung zu
+Änderungen an geschützten Dateien gibt es nie über Discord, nur am PC.
+
 ## Geschützte Dateien
 
 `.claude/`, `.github/`, `CLAUDE.md`, `SECURITY.md`, `LICENSE` legen die Regeln fest. Änderungen
