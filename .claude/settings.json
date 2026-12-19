@@ -6,6 +6,8 @@
     "allow": [
       "Bash(pnpm *)",
       "Bash(node scripts/lobby-board.mjs *)",
+      "Bash(node scripts/brain.mjs log *)",
+      "Bash(node scripts/brain.mjs handover *)",
       "Bash(git status*)",
       "Bash(git diff*)",
       "Bash(git log*)",

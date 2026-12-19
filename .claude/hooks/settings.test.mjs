@@ -2,14 +2,31 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { checkBash } from './guard-rules.mjs';
 
 const SETTINGS = fileURLToPath(new URL('../settings.json', import.meta.url));
 
 describe('Erlaubnisregeln in settings.json', () => {
-  it('erlaubt genau lobby-board.mjs mit Argumenten, keine anderen Skripte', () => {
+  it('#315: erlaubt von den Skripten genau lobby-board.mjs sowie brain.mjs log und handover', () => {
     const { allow } = JSON.parse(readFileSync(SETTINGS, 'utf8')).permissions;
     const nodeScriptRules = allow.filter((rule) => rule.startsWith('Bash(node scripts/'));
-    assert.deepEqual(nodeScriptRules, ['Bash(node scripts/lobby-board.mjs *)']);
+    assert.deepEqual(nodeScriptRules, [
+      'Bash(node scripts/lobby-board.mjs *)',
+      'Bash(node scripts/brain.mjs log *)',
+      'Bash(node scripts/brain.mjs handover *)',
+    ]);
+  });
+
+  it('#315: der Wächter lässt brain.mjs log und handover mit Heredoc durch', () => {
+    for (const command of [
+      "node scripts/brain.mjs log devops <<'EOF'\nErledigt, Issue 1, PR 2\nEOF",
+      "node scripts/brain.mjs handover <<'EOF'\nStand\nEOF",
+    ]) {
+      assert.equal(
+        checkBash({ command, agentType: 'devops', currentBranch: 'chore/315-brain-allow' }),
+        null,
+      );
+    }
   });
 
   it('erlaubt nur lesende Shell-Helfer, keine schreibenden oder code-ausführenden (#71)', () => {
