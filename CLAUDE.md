@@ -36,6 +36,8 @@ garantiert sein, nicht durch menschliche Kontrolle.
 5. Vor "fertig": `pnpm verify` muss grün sein (ein Hook prüft das).
 6. Pushen und PR öffnen: `gh pr create --draft --title "<type>: <beschreibung>"` mit ausgefüllter
    Vorlage und `Closes #<issue>`. Den Merge steuert der Moderator.
+7. Brain (ADR 0011): Spezialisten schreiben beim PR eine Logbuch-Zeile, der Moderator vor `/clear`
+   eine Übergabe, beides nur über `node scripts/brain.mjs` (Text auf stdin, nie Geheimnisse).
 
 ## Code-Standards
 
