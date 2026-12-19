@@ -17,7 +17,15 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { LIMITS, VAULT_PATH, main, productionConfig, run } from './brain.mjs';
+import {
+  INTRO_NOTE,
+  LIMITS,
+  PROCESS_NOTE,
+  VAULT_PATH,
+  main,
+  productionConfig,
+  run,
+} from './brain.mjs';
 
 const SCRIPT = fileURLToPath(new URL('./brain.mjs', import.meta.url));
 const posixOnly = { skip: process.platform === 'win32' ? 'POSIX-only (WSL)' : false };
@@ -423,6 +431,15 @@ describe('fixed vault path and path checks', posixOnly, () => {
 });
 
 describe('init', posixOnly, () => {
+  it('entry note templates pass the character check and contain the approved text', () => {
+    // handover nutzt dieselbe Mehrzeilen-Zeichenprüfung wie die Vorlagen.
+    assert.equal(exec(['handover'], INTRO_NOTE).code, 0);
+    assert.equal(exec(['handover'], PROCESS_NOTE).code, 0);
+    assert.match(INTRO_NOTE, /5\. Agenten laden den Vault nie hoch\./u);
+    assert.match(INTRO_NOTE, /`scripts\/brain\.mjs`/u);
+    assert.match(PROCESS_NOTE, /Zurück zu \[\[Agenten\]\]\./u);
+  });
+
   it('creates both entry notes and commits them', () => {
     assert.equal(exec(['init']).code, 0);
     assert.ok(existsSync(agentFile('Agenten.md')));
