@@ -737,13 +737,60 @@ function gitRestoreOperands(g) {
   return g.sub === 'checkout' || restoresFromRef ? g.args.filter((a) => !a.startsWith('-')) : [];
 }
 
+/** `--pathspec-from-file` liest die Pfade aus einer Datei und ist nicht prüfbar (checkout, restore --source). */
+const readsPathspecFile = (g) =>
+  /^(checkout|restore)$/.test(g.sub) &&
+  g.args.some((a) => /^--pathspec-from-file(=|$)/.test(a)) &&
+  (g.sub === 'checkout' || g.args.some((a) => /^(--source(=|$)|-[A-Za-z]*s)/.test(a)));
+
 const WORKTREE_DIR = /(^|\/)\.claude\/worktrees\/[^/.][^/]*(\/|$)/;
 /** Git-Unterbefehle, die den ganzen Arbeitsbaum umschreiben können. */
 const TREE_WRITERS = new Set(
-  'reset checkout switch restore merge stash read-tree checkout-index apply rebase cherry-pick revert am'.split(
+  'reset checkout switch restore merge stash read-tree checkout-index apply rebase cherry-pick revert am pull'.split(
     ' ',
   ),
 );
+const MAIN_REF = /^(refs\/heads\/)?(main|master)$/;
+
+/** Git-Unterbefehle, die mit GIT_DIR & Co. gegen ein fremdes Repository oder einen fremden Arbeitsbaum laufen könnten. */
+const GIT_ENV_TARGET_SUBS = new Set(
+  'update-index update-ref hash-object commit-tree symbolic-ref branch fetch'.split(' '),
+);
+/** Variablen, die Git-Verzeichnis, Arbeitsbaum oder Index umbiegen (Zuweisung, `env`, `export`). */
+const GIT_LOCATION_ENV =
+  /(?:^|[^A-Za-z0-9_])GIT_(?:DIR|WORK_TREE|INDEX_FILE|COMMON_DIR|OBJECT_DIRECTORY|ALTERNATE_OBJECT_DIRECTORIES|NAMESPACE|PREFIX)=/;
+
+/**
+ * `pull` und `fetch` mit Refspec, deren Ziel ein lokaler Branch main oder master ist (`origin x:main`)
+ * oder ein ganzes `refs/heads/*`: das bewegt main wie `update-ref`.
+ */
+function fetchesIntoMain(g) {
+  if (g.sub !== 'fetch' && g.sub !== 'pull') return false;
+  return g.args
+    .filter((a) => !a.startsWith('-') && a.includes(':'))
+    .some((a) => {
+      const dest = a.replace(/^\+/, '').split(':').pop();
+      return MAIN_REF.test(dest) || /^refs\/heads\/\S*\*/.test(dest);
+    });
+}
+
+/**
+ * Der Moderator darf im Haupt-Checkout `pull --ff-only` (nur main von origin); der Vault ist ein eigenes
+ * Repository (`-C ~/brain`). Beides ist von der Ganzbaum-Sperre ausgenommen.
+ */
+function pullAllowedOutsideWorktree(g, agentType) {
+  if (g.sub !== 'pull') return false;
+  const dirs = g.globals.flatMap((o, i) =>
+    o === '-C' ? [g.globals[i + 1] ?? ''] : /^-C./.test(o) ? [o.slice(2)] : [],
+  );
+  if (dirs.length > 0 && dirs.every(isVaultPath)) return true;
+  const ops = g.args.filter((a) => !a.startsWith('-'));
+  return (
+    agentType === 'moderator' &&
+    !g.globals.some((o) => /^--(git-dir|work-tree)/.test(o)) &&
+    ops.slice(1).every((r) => MAIN_REF.test(r))
+  );
+}
 const PROTECTED_NAMES = ['.claude', '.github', '.git', 'CLAUDE.md', 'SECURITY.md', 'LICENSE'];
 
 /** Könnte ein Pathspec (Platzhalter oder `:(magic)`) geschützte Namen treffen? Im Zweifel ja. */
@@ -774,7 +821,8 @@ const BRANCH_REWRITE = /^(--(force|move|delete|copy)|-[a-zA-Z]*[fmdcMDC])/;
 /** Begründung, wenn dieser Git-Aufruf Plumbing nutzt, das geschützte Inhalte schreibt oder main bewegt. */
 function plumbingDenial(g, cwds, realPaths) {
   const ops = g.args.filter((a) => !a.startsWith('-'));
-  const mainRef = /^(refs\/heads\/)?(main|master)$/;
+  const mainRef = MAIN_REF;
+  if (fetchesIntoMain(g)) return 'git fetch/pull mit Refspec auf main';
   if (
     g.sub === 'update-index' &&
     !(g.args.length > 0 && g.args.every((a) => PLUMBING_REFRESH_ONLY.test(a)))
@@ -1216,7 +1264,13 @@ function stripGhHeredocBodies(text) {
       comment = false;
       const op =
         pending.length === 1 && (top === undefined || top === 'p' || top === 'b') && pending[0];
-      if (op && op.delimiter !== undefined && isGhTextHeredoc(text.slice(lineStart, op.index))) {
+      // Hinter dem Operator darf nichts stehen, was den Text weiterleitet (`<<'X' | bash`).
+      if (
+        op &&
+        op.delimiter !== undefined &&
+        !/[|;&<>\x60]/.test(text.slice(op.end, i)) &&
+        isGhTextHeredoc(text.slice(lineStart, op.index))
+      ) {
         const end = heredocEnd(text, i + 1, op);
         out += '\n';
         last = '\n';
@@ -1254,7 +1308,12 @@ function stripGhHeredocBodies(text) {
       HEREDOC_STICKY.lastIndex = i;
       const m = HEREDOC_STICKY.exec(text);
       if (m) {
-        pending.push({ index: i, indented: m[1] === '-', delimiter: m[2] ?? m[3] ?? m[4] });
+        pending.push({
+          index: i,
+          end: i + m[0].length,
+          indented: m[1] === '-',
+          delimiter: m[2] ?? m[3] ?? m[4],
+        });
         emit = m[0];
         i += m[0].length - 1;
       }
@@ -1311,10 +1370,30 @@ export function checkBash({ command, agentType, currentBranch, cwd }) {
     );
   }
 
+  if (/(^|[;&|\n]\s*)(function\s+gh\b|gh\s*\(\s*\))/.test(full)) {
+    return deny(
+      'Eine Shell-Funktion namens gh ist verboten: sie würde den Text von gh-Aufrufen als Befehle ausführen.',
+    );
+  }
+
   const commands = expandShellC(full).map((cmd) => ({
     cmd,
     gits: gitInvocations(cmd),
   }));
+
+  // GIT_DIR, GIT_WORK_TREE & Co. lenken Ganzbaum-Schreiber und Plumbing auf fremde Repositories (auch per env/export).
+  if (
+    GIT_LOCATION_ENV.test(full.replace(/["'\\]/g, '')) &&
+    commands.some(({ gits }) =>
+      gits.some(
+        (g) => writesWholeTree(g) || GIT_ENV_TARGET_SUBS.has(g.sub) || g.sub === 'checkout-index',
+      ),
+    )
+  ) {
+    return deny(
+      'GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE und ähnliche Variablen sind bei reset, checkout, pull, update-ref und anderem Plumbing verboten.',
+    );
+  }
 
   // Umgebungsvariablen können in einem früheren Teilbefehl gesetzt sein (`export …; git commit`).
   if (
@@ -1575,6 +1654,12 @@ export function checkBash({ command, agentType, currentBranch, cwd }) {
       );
     }
 
+    if (gits.some(readsPathspecFile)) {
+      return deny(
+        'git checkout und git restore --source mit --pathspec-from-file sind verboten (die Pfade in der Datei sind nicht prüfbar).',
+      );
+    }
+
     if (
       gits.some((g) => {
         const bases = gitBaseDirs(g, cwds);
@@ -1595,6 +1680,7 @@ export function checkBash({ command, agentType, currentBranch, cwd }) {
       gits.some(
         (g) =>
           writesWholeTree(g) &&
+          !pullAllowedOutsideWorktree(g, agentType) &&
           (g.globals.some((o) => /^--(git-dir|work-tree)(=|$)/.test(o)) ||
             virtualCwd === null ||
             gitBaseDirs(g, cwds).some((b) => b === null || !WORKTREE_DIR.test(`${b}/`))),
