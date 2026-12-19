@@ -82,7 +82,9 @@ lauscht im Netz (gilt erst für die spätere RAG-Stufe).
 - [ ] **AK-5** [auto] Zeichenprüfung für alle Texte: gültiges UTF-8, keine C0/C1-Steuerzeichen
       außer `\n` und `\t` (in Übergaben), kein DEL, keine Bidi-Steuerzeichen (U+202A–U+202E,
       U+2066–U+2069), keine Zeilentrenner U+2028/U+2029, keine Null-Breite-Zeichen U+200B, U+200C,
-      U+2060, U+FEFF. U+200D bleibt erlaubt: es verbindet Emoji-Folgen und kann allein keinen Text
+      U+2060, U+FEFF, weitere unsichtbare Zeichen (U+200E, U+200F, U+061C, U+00AD, U+180E,
+      U+2061–U+2064, U+FFF9–U+FFFB) und Unicode-Tag-Zeichen (U+E0000–U+E007F, damit lässt sich
+      Text unsichtbar einschleusen). U+200D bleibt erlaubt: es verbindet Emoji-Folgen und kann allein keinen Text
       verstecken (die Schutzfunktion tragen Bidi- und Zitat-Regeln). Grenzen wie ADR:
       Übergabe ≤ 8 KB, Logbuch ≤ 300, Entscheidung ≤ 500 Zeichen; stdin wird höchstens bis
       Grenze + 1 Byte gelesen. (E-1, D-1)
@@ -149,6 +151,10 @@ lauscht im Netz (gilt erst für die spätere RAG-Stufe).
   Dateiprüfungen im Start-Hook und der Pre-Commit-Scan fangen den Rest teilweise ab. Robuste Schicht
   außerhalb des Wächters wäre `remote.origin.pushurl=no_push` im Vault; bewusst nicht Teil von #278,
   weil Marc den Vault selbst hochlädt.
+- **Race zwischen Ordnerprüfung und Öffnen** im Start-Hook (`assertRealDir`/`openRegular`): Wer den Vault
+  beschreiben kann, könnte zwischen Prüfung und Öffnen einen Ordner durch einen Symlink ersetzen.
+  Das braucht Schreibzugriff auf den Vault und genaues Timing; Dateien selbst öffnet der Hook mit
+  `O_NOFOLLOW` und prüft danach `fstat`. Die Zeichen- und Größenprüfung gilt weiter für den gelesenen Inhalt.
 - **gitleaks erkennt nicht jedes Geheimnis** (Passwörter ohne Muster). Bleibt lokal, bis Marc pusht.
 - **Keine Zuordnung von Einträgen** (R-1, S-2): alle Agenten laufen als derselbe Benutzer; das
   Logbuch ist Information, kein Nachweis.
