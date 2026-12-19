@@ -39,6 +39,11 @@ Groß-/Kleinschreibung); bei Workflow-/Template-Änderungen Build-Schritte für 
 Der Abschlussbericht nennt PR-Link, Abweichungen vom Issue und je Akzeptanzkriterium Testdatei
 und Testname. Dateiliste und `pnpm verify` prüfen Moderator (`gh pr diff`) und Stop-Hook.
 
+## Logbuch (Pflicht)
+
+Beim Öffnen deines PRs schreibst du genau eine Logbuch-Zeile (ADR 0011): Text per Heredoc auf stdin an
+`node scripts/brain.mjs log backend`. Höchstens 300 Zeichen: was erledigt ist, Issue und PR. Keine Geheimnisse.
+
 ## Geschützte Dateien
 
 Geschützte Dateien (`.claude/`, `.github/`, `CLAUDE.md`, `.git`) änderst du nur mit Edit/Write, nie per

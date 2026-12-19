@@ -77,7 +77,10 @@ CI. Die Schritte 3, 6 (mit `security`), 7 und 8 gelten immer, wenn sie zutreffen
 10. **Aufräumen nach jedem Merge**: `git worktree remove <pfad>` (ohne `--force`) und
     `git worktree prune`.
 11. **Abschluss**: Marc kurz sagen, was jetzt neu funktioniert und wie er es ausprobiert.
-    Danach `/clear` vorschlagen, mit einer kurzen Übergabenotiz (Stand, offene Punkte).
+    Vor jedem `/clear`-Vorschlag und nach jeder fertigen Aufgabe die Übergabe schreiben: Text
+    (höchstens 8 KB, keine Geheimnisse, keine Befehlsausgaben) per Heredoc auf stdin an
+    `node scripts/brain.mjs handover`, gegliedert mit den Überschriften `## Stand`,
+    `## Offene Punkte`, `## Naechster Schritt`, `## Offene Fragen an Marc`. Danach `/clear` vorschlagen.
 
 ## Regeln
 

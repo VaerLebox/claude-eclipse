@@ -83,6 +83,15 @@ export function acquireLock(file, pid) {
   return { ok: false, holder: null };
 }
 
+/** Hinweis beim Start (#277): Discord gilt nur, wenn Marc nicht am PC ist. */
+export function awayNotice() {
+  return [
+    'Discord is active: permission requests are forwarded to your phone.',
+    'If you are at the PC, start normally with `claude` or switch Discord off via `/mcp`.',
+    'Approvals for protected files (.claude/, .github/, CLAUDE.md, ...) still only count at the PC.',
+  ].join('\n');
+}
+
 const FORBIDDEN_ENV = ['DISCORD_STATE_DIR', 'DISCORD_BOT_TOKEN', 'DISCORD_ACCESS_MODE'];
 
 /** Gibt den Exit-Code zurück; Abhängigkeiten sind für Tests austauschbar. */
@@ -115,6 +124,7 @@ export function run({
     return 1;
   }
   try {
+    log(awayNotice());
     return spawn(buildArgs());
   } finally {
     lock.release();

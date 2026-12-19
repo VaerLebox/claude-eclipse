@@ -36,6 +36,8 @@ garantiert sein, nicht durch menschliche Kontrolle.
 5. Vor "fertig": `pnpm verify` muss grün sein (ein Hook prüft das).
 6. Pushen und PR öffnen: `gh pr create --draft --title "<type>: <beschreibung>"` mit ausgefüllter
    Vorlage und `Closes #<issue>`. Den Merge steuert der Moderator.
+7. Brain (ADR 0011): Spezialisten schreiben beim PR eine Logbuch-Zeile, der Moderator vor `/clear`
+   eine Übergabe, beides nur über `node scripts/brain.mjs` (Text auf stdin, nie Geheimnisse).
 
 ## Code-Standards
 
@@ -55,6 +57,11 @@ garantiert sein, nicht durch menschliche Kontrolle.
 - Geräte-Kopplung mit Bestätigung (z. B. QR-Code/Einmalcode), Übertragung verschlüsselt (TLS),
   keine selbstgebaute Kryptografie.
 - Prüfungen (Tests, Lint, Scans, Reviews) werden nie abgeschwächt, übersprungen oder deaktiviert.
+
+## Discord
+
+Discord nutzen alle Agenten nur, wenn Marc gesagt hat, dass er nicht am PC ist. Zustimmung zu
+Änderungen an geschützten Dateien gibt es nie über Discord, nur am PC.
 
 ## Geschützte Dateien
 
