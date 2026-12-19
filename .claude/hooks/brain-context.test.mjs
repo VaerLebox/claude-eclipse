@@ -112,7 +112,18 @@ describe('AK-13: Dateiprüfung', () => {
   });
 
   it('lehnt Steuer-, Bidi- und Null-Breite-Zeichen ab, erlaubt Tab und U+200D', () => {
-    for (const bad of ['\u001b[31m', '\u202E', '\u200B', '\r', '\u0000', '\u2028', '\uFEFF']) {
+    for (const bad of [
+      '\u001b[31m',
+      '\u202E',
+      '\u200B',
+      '\r',
+      '\u0000',
+      '\u2028',
+      '\uFEFF',
+      '\u{E0041}',
+      '\u200F',
+      '\u00AD',
+    ]) {
       handover('2026-12-18-0900.md', `text${bad}rest`);
       const out = build();
       assert.match(out, /Datei ungültig, übersprungen/, JSON.stringify(bad));

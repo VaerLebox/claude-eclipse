@@ -184,6 +184,11 @@ describe('handover (atomic write, validation)', posixOnly, () => {
       '\u200b',
       '\u2060',
       '\ufeff',
+      '\u200e',
+      '\u00ad',
+      '\u2062',
+      '\ufffa',
+      '\u{e0041}',
     ]) {
       assert.equal(exec(['handover'], `a${bad}b`).code, 1, JSON.stringify(bad));
     }
@@ -670,7 +675,25 @@ describe('extra: input edge cases and unicode', posixOnly, () => {
   });
 
   it('rejects ZWNJ, word joiner and C1 controls in log text, and empty input', () => {
-    for (const bad of ['\u200c', '\u2060', '\u0080', '\u009f', '\u2029']) {
+    for (const bad of [
+      '\u200c',
+      '\u2060',
+      '\u0080',
+      '\u009f',
+      '\u2029',
+      '\u200e',
+      '\u200f',
+      '\u061c',
+      '\u00ad',
+      '\u180e',
+      '\u2061',
+      '\u2064',
+      '\ufff9',
+      '\ufffb',
+      '\u{e0000}',
+      '\u{e0041}',
+      '\u{e007f}',
+    ]) {
       assert.equal(exec(['log', 'backend'], `a${bad}b`).code, 1, JSON.stringify(bad));
     }
     for (const empty of ['', '\n', '   ']) {
