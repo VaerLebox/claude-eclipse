@@ -37,7 +37,12 @@ Einmalige Einrichtung: siehe [docs/einrichtung.md](docs/einrichtung.md). Danach 
 claude
 ```
 
-Vom Handy aus erreichst du den Moderator über Discord: [docs/discord.md](docs/discord.md).
+## Discord
+
+Discord ist nur für unterwegs. Am PC startest du normal mit `claude`, ohne Discord. Bist du
+unterwegs, startest du mit `pnpm discord` oder schaltest Discord in einer laufenden Sitzung über
+`/mcp` ein. Dann gehen Erlaubnis-Anfragen aufs Handy. Freigaben für geschützte Dateien gibst du
+weiterhin nur am PC. Einrichtung und Regeln: [docs/discord.md](docs/discord.md).
 
 ## Aufbau
 
