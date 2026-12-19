@@ -32,9 +32,9 @@ export const LIMITS = {
 };
 const SCAN_TIMEOUT_MS = 10_000;
 const SESSION_ID = /^[A-Za-z0-9-]{1,64}$/;
-const HANDOVER_NAME = /^(\d{4}-\d{2}-\d{2}-\d{4})(?:-(\d{1,3}))?\.md$/;
+export const HANDOVER_NAME = /^(\d{4}-\d{2}-\d{2}-\d{4})(?:-(\d{1,3}))?\.md$/;
 // C0/C1 außer \n und \t, DEL, Bidi-Steuerzeichen, Zeilentrenner, Null-Breite-Zeichen (außer U+200D).
-const BAD_MULTILINE =
+export const BAD_MULTILINE =
   /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u2028\u2029\u202A-\u202E\u2066-\u2069\u200B\u200C\u2060\uFEFF]/u;
 const BAD_SINGLELINE =
   /[\u0000-\u001F\u007F-\u009F\u2028\u2029\u202A-\u202E\u2066-\u2069\u200B\u200C\u2060\uFEFF]/u;
