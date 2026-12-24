@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_GROWTH, TIMEOUT_MS, measureGrowth } from './growth.test-helper.js';
-import { checkMarkdown, findWorkshopReferences, resolveRelativeTarget } from './markdown.js';
+import {
+  checkMarkdown,
+  collectLinkTargets,
+  findWorkshopReferences,
+  resolveRelativeTarget,
+} from './markdown.js';
 
 const FILES = new Set(['README.md', 'workflows/demo/README.md', 'workflows/demo/screenshot.png']);
 
@@ -74,6 +79,14 @@ describe('fail-closed link rules', () => {
         (length) => `https://n8n.io/${'.'.repeat(length)}`,
         1900,
         (text) => kinds(text),
+      );
+      // Zeichen nach dem Punktlauf: nur so scheitert ein verankerter Regex an jeder Startposition.
+      // BARE_URL begrenzt eine Adresse auf 2000 Zeichen, deshalb viele Adressen. Nur die
+      // Zielsuche, weil die übrigen Prüfungen den quadratischen Anteil sonst verdecken.
+      expectLinear(
+        (length) => `https://n8n.io/${'.'.repeat(length)}x\n`.repeat(40),
+        1900,
+        (text) => collectLinkTargets(text),
       );
       expectLinear(
         (length) => '.'.repeat(length),
