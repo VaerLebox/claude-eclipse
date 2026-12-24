@@ -97,6 +97,26 @@ darf, auch `~/.claude/settings.json`. Der Wächter ist ein Filter gegen Fehler u
 keine Grenze gegen gezielten Missbrauch. Echte Grenze: Sandbox mit Schreibrecht nur im Worktree
 (#172, braucht Marcs Entscheidung). Kurzfristig dämpft `autoMode.classifyAllShell: true` das Risiko.
 
+### Rest-Risiko S10: Skript-Umweg (bekannt, nicht schließbar im Wächter)
+
+Interpreter schreiben überall hin und umgehen die Befehlsprüfung: `python3 -c`, `python3 - <<X`,
+`node -e`, Skriptdateien, `cat liste | xargs rm`, `x=claude; $x`. Wer so `guard.mjs` löscht, schaltet
+den Wächter ab. Beleg aus der Praxis (PR #314, 2026-12-19): Ein devops-Agent änderte fünf Dateien
+in `.claude/agents/` im eigenen Worktree per Python-Skript in der Shell, ohne dass der Wächter
+eingriff. Der Inhalt war korrekt, der Weg zeigt aber die Lücke.
+
+Gleiche Klasse, bewusst nicht erkannt (Issue #311, S1-Rest): Der Text von `gh`-Aufrufen wird nur
+als Daten behandelt, wenn er in Anführungszeichen oder einem Heredoc mit Begrenzer in
+Anführungszeichen steht. Erkannt werden eine Funktion namens `gh` und `<<'X' | bash` im gh-Text;
+andere Umwege über Skripte bleiben offen.
+
+Folgen:
+
+- Der Auto-Modus-Klassifizierer bleibt die zweite Linie; der Wächter ist ein Filter gegen Fehler
+  und übliche Tricks, keine Grenze.
+- Die Lockerung #307 (Auto-Modus-Regel) gilt nur für Pfade im eigenen Worktree und kommt erst
+  **nach** der Sandbox #172 (Schreibrecht nur im Worktree).
+
 ## Akzeptanzkriterien
 
 - [ ] AK-1: Shell-Schreibziele (`>`, `>>`, `tee`, `cp`, `mv`, `ln`, `sed -i`) werden relativ zum
