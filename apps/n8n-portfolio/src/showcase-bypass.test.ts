@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BuildError, buildShowcase } from './build.js';
 import { checkPortfolio } from './check-files.js';
+import { MAX_GROWTH, TIMEOUT_MS, measureGrowth } from './growth.test-helper.js';
 
 const demoRoot = path.resolve(import.meta.dirname, '..', 'fixtures', 'demo');
 const SLUG = 'demo-order-alerts';
@@ -89,12 +90,30 @@ describe('prototype README and root README', () => {
     expect(kindsOf()).not.toContain(`${README} inconsistent`);
   });
 
-  it('does not slow down on a long heading line', () => {
-    const started = Date.now();
-    edit(README, (text) => `${text}\n## Required credentials${' \t'.repeat(40000)}x\n`);
-    kindsOf();
-    expect(Date.now() - started).toBeLessThan(3000);
-  });
+  it(
+    'does not slow down on a long heading line',
+    () => {
+      const original = fs.readFileSync(file(README), 'utf8');
+      let found: string[] = [];
+      const { ratio, largeMs } = measureGrowth(
+        // Vor der echten Überschrift, damit auch die Überschriftenerkennung die Zeile liest.
+        (length) =>
+          original.replace(
+            '## Required credentials',
+            (heading) => `${heading}${' \t'.repeat(length)}x\n\n${heading}`,
+          ),
+        40_000,
+        (text) => {
+          fs.writeFileSync(file(README), text);
+          found = kindsOf();
+        },
+      );
+      expect(ratio).toBeLessThan(MAX_GROWTH);
+      expect(largeMs).toBeLessThan(10_000);
+      expect(found).not.toContain(`${README} inconsistent`);
+    },
+    TIMEOUT_MS,
+  );
 });
 
 describe('symbolic links to folders', () => {
